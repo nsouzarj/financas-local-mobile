@@ -23,6 +23,8 @@ Aplicativo móvel completo do sistema financeiro, construído em **Flutter** e i
    - Baixa de contas com edição de valor, data e opção de pagamento parcial jogando a diferença para o próximo mês.
    - Cópia individual e em lote de previsões para o próximo mês com ajuste automático de finais de semana (sábado/domingo) para o próximo dia útil (segunda-feira).
    - Sincronização reativa global (`DataRefreshController`) entre todas as abas.
+   - Captura de tela (`printscreen`) liberada no Android (`clearFlags(FLAG_SECURE)`).
+   - Calendários (`showDatePicker`) com contraste adaptativo automático para Skins Claras e Escuras (`AppTheme.datePickerBuilder`).
 
 ---
 

@@ -109,18 +109,8 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
       initialDate: _paymentDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppTheme.income,
-              surface: AppTheme.surface,
-              onSurface: AppTheme.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (context, child) =>
+          AppTheme.datePickerBuilder(context, child, accentColor: AppTheme.income),
     );
     if (picked != null) {
       setState(() => _paymentDate = picked);

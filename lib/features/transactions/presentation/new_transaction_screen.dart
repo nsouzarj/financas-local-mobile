@@ -431,17 +431,7 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                         initialDate: _selectedDate,
                         firstDate: DateTime(2020),
                         lastDate: DateTime(2030),
-                        builder: (ctx, child) {
-                          return Theme(
-                            data: ThemeData.dark().copyWith(
-                              colorScheme: ColorScheme.dark(
-                                primary: AppTheme.primary,
-                                surface: AppTheme.surface,
-                              ),
-                            ),
-                            child: child!,
-                          );
-                        },
+                        builder: (ctx, child) => AppTheme.datePickerBuilder(ctx, child),
                       );
                       if (picked != null) setState(() => _selectedDate = picked);
                     },

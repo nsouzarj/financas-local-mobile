@@ -114,18 +114,7 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
       initialDate: _dueDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppTheme.primary,
-              surface: AppTheme.surface,
-              onSurface: AppTheme.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (context, child) => AppTheme.datePickerBuilder(context, child),
     );
 
     if (picked != null) {

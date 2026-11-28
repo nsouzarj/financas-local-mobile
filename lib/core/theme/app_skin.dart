@@ -418,12 +418,16 @@ class AppSkin {
       colorScheme: isDark
           ? ColorScheme.dark(
               primary: primary,
+              onPrimary: const Color(0xFF0F172A),
               surface: surface,
+              onSurface: textPrimary,
               error: expense,
             )
           : ColorScheme.light(
               primary: primary,
+              onPrimary: Colors.white,
               surface: surface,
+              onSurface: textPrimary,
               error: expense,
             ),
       fontFamily: 'Inter',

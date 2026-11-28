@@ -21,4 +21,47 @@ class AppTheme {
 
   static ThemeData get theme => SkinController.instance.themeData;
   static ThemeData get darkTheme => SkinController.instance.themeData;
+
+  /// Construtor de tema adaptativo (Dark / Light) para o calendário (showDatePicker)
+  static Widget datePickerBuilder(BuildContext context, Widget? child, {Color? accentColor}) {
+    final effectivePrimary = accentColor ?? primary;
+    final onPrimaryColor = isDark ? const Color(0xFF0F172A) : Colors.white;
+    final baseTheme = isDark ? ThemeData.dark() : ThemeData.light();
+
+    return Theme(
+      data: baseTheme.copyWith(
+        colorScheme: isDark
+            ? ColorScheme.dark(
+                primary: effectivePrimary,
+                onPrimary: onPrimaryColor,
+                surface: surface,
+                onSurface: textPrimary,
+              )
+            : ColorScheme.light(
+                primary: effectivePrimary,
+                onPrimary: onPrimaryColor,
+                surface: surface,
+                onSurface: textPrimary,
+              ),
+        dialogBackgroundColor: surface,
+        datePickerTheme: DatePickerThemeData(
+          backgroundColor: surface,
+          surfaceTintColor: Colors.transparent,
+          headerBackgroundColor: surfaceLight,
+          headerForegroundColor: textPrimary,
+          weekdayStyle: TextStyle(color: textSecondary, fontWeight: FontWeight.w600),
+          dayStyle: TextStyle(color: textPrimary, fontWeight: FontWeight.w500),
+          yearStyle: TextStyle(color: textPrimary, fontWeight: FontWeight.w500),
+          dividerColor: border,
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: effectivePrimary,
+            textStyle: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+      ),
+      child: child!,
+    );
+  }
 }

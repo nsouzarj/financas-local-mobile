@@ -32,8 +32,8 @@ class MainActivity: FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // Oculta o conteúdo do app no multitarefa e bloqueia capturas não autorizadas (como em apps bancários)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Permite capturas de tela (printscreen) normalmente no aplicativo
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         createNotificationChannel()
 
