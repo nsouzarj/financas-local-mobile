@@ -25,6 +25,8 @@ Aplicativo móvel completo do sistema financeiro, construído em **Flutter** e i
    - Sincronização reativa global (`DataRefreshController`) entre todas as abas.
    - Captura de tela (`printscreen`) liberada no Android (`clearFlags(FLAG_SECURE)`).
    - Calendários (`showDatePicker`) com contraste adaptativo automático para Skins Claras e Escuras (`AppTheme.datePickerBuilder`).
+   - Filtro estrito de categorias por tipo (`Receita` vs `Despesa`) nos formulários de Planejamento Futuro, Baixa de Conta e Novo Lançamento, além de títulos e badges diferenciados na aba Categorias.
+   - Exportação de Backup em formato `.json` salva diretamente na pasta pública **Downloads** do celular (via `MediaStore.Downloads` no Android) e mantida no histórico de backups do app (tanto no `Finanças Local` quanto no `Finanças Online`).
 
 ---
 

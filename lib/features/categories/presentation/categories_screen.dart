@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/controllers/data_refresh_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/skin_controller.dart';
 import '../data/category_service.dart';
@@ -7,8 +8,13 @@ import 'category_form_dialog.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final bool isEmbedded;
+  final ValueChanged<String>? onTabTypeChanged;
 
-  const CategoriesScreen({super.key, this.isEmbedded = false});
+  const CategoriesScreen({
+    super.key,
+    this.isEmbedded = false,
+    this.onTabTypeChanged,
+  });
 
   @override
   State<CategoriesScreen> createState() => _CategoriesScreenState();
@@ -26,13 +32,27 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) {
+        setState(() {});
+        widget.onTabTypeChanged?.call(
+          _tabController.index == 0 ? 'expense' : 'income',
+        );
+      }
+    });
+    DataRefreshController.instance.addListener(_onDataChanged);
     _loadCategories();
   }
 
   @override
   void dispose() {
+    DataRefreshController.instance.removeListener(_onDataChanged);
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _onDataChanged() {
+    if (mounted) _loadCategories();
   }
 
   Future<void> _loadCategories() async {
@@ -57,8 +77,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
     }
   }
 
-  Future<void> _openCategoryForm([CategoryModel? category]) async {
-    final currentTabType = _tabController.index == 0 ? 'expense' : 'income';
+  Future<void> _openCategoryForm([CategoryModel? category, String? forceType]) async {
+    final currentTabType = forceType ?? (_tabController.index == 0 ? 'expense' : 'income');
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => CategoryFormDialog(
@@ -171,14 +191,22 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                               const SizedBox(width: 8),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.primary,
+                                  backgroundColor: _tabController.index == 0
+                                      ? AppTheme.expense
+                                      : AppTheme.income,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                                 icon: const Icon(Icons.add, size: 16),
-                                label: const Text('Nova', style: TextStyle(fontSize: 12)),
-                                onPressed: () => _openCategoryForm(),
+                                label: Text(
+                                  _tabController.index == 0 ? 'Nova Despesa' : 'Nova Receita',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                ),
+                                onPressed: () => _openCategoryForm(
+                                  null,
+                                  _tabController.index == 0 ? 'expense' : 'income',
+                                ),
                               ),
                             ],
                           ],
@@ -188,8 +216,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                         child: TabBarView(
                           controller: _tabController,
                           children: [
-                            _buildCategoryList(expenseCategories, 'Nenhuma categoria de despesa cadastrada.'),
-                            _buildCategoryList(incomeCategories, 'Nenhuma categoria de receita cadastrada.'),
+                            _buildCategoryList(
+                              expenseCategories,
+                              'Nenhuma categoria de despesa cadastrada.',
+                              isExpense: true,
+                            ),
+                            _buildCategoryList(
+                              incomeCategories,
+                              'Nenhuma categoria de receita cadastrada.',
+                              isExpense: false,
+                            ),
                           ],
                         ),
                       ),
@@ -202,7 +238,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Categorias'),
+            title: Text(
+              _tabController.index == 0
+                  ? 'Categorias de Despesas'
+                  : 'Categorias de Receitas',
+            ),
             actions: [
               IconButton(
                 icon: Icon(Icons.add, color: AppTheme.primary),
@@ -255,8 +295,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                   : TabBarView(
                       controller: _tabController,
                       children: [
-                        _buildCategoryList(expenseCategories, 'Nenhuma categoria de despesa cadastrada.'),
-                        _buildCategoryList(incomeCategories, 'Nenhuma categoria de receita cadastrada.'),
+                        _buildCategoryList(
+                          expenseCategories,
+                          'Nenhuma categoria de despesa cadastrada.',
+                          isExpense: true,
+                        ),
+                        _buildCategoryList(
+                          incomeCategories,
+                          'Nenhuma categoria de receita cadastrada.',
+                          isExpense: false,
+                        ),
                       ],
                     ),
         );
@@ -264,8 +312,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildCategoryList(List<CategoryModel> list, String emptyMessage) {
-    final isExpense = _tabController.index == 0;
+  Widget _buildCategoryList(
+    List<CategoryModel> list,
+    String emptyMessage, {
+    required bool isExpense,
+  }) {
+    final sectionColor = isExpense ? AppTheme.expense : AppTheme.income;
+    final targetType = isExpense ? 'expense' : 'income';
 
     if (list.isEmpty) {
       return Center(
@@ -279,7 +332,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
               Text(emptyMessage, style: TextStyle(color: AppTheme.textMuted)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
-                onPressed: () => _openCategoryForm(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sectionColor,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => _openCategoryForm(null, targetType),
                 icon: const Icon(Icons.add),
                 label: Text(isExpense ? 'Criar Categoria de Despesa' : 'Criar Categoria de Receita'),
               ),
@@ -299,26 +356,61 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
         separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppTheme.primary.withOpacity(0.6), width: 1.5),
-                  padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  backgroundColor: AppTheme.primary.withOpacity(0.08),
-                ),
-                icon: Icon(Icons.add_circle, color: AppTheme.primary, size: 20),
-                label: Text(
-                  isExpense ? '+ Cadastrar Categoria de Despesa' : '+ Cadastrar Categoria de Receita',
-                  style: TextStyle(
-                    color: AppTheme.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: sectionColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: sectionColor.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isExpense ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                        color: sectionColor,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        isExpense
+                            ? 'LISTA DE CATEGORIAS DE DESPESA (SAÍDAS)'
+                            : 'LISTA DE CATEGORIAS DE RECEITA (ENTRADAS)',
+                        style: TextStyle(
+                          color: sectionColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                onPressed: () => _openCategoryForm(),
-              ),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: sectionColor.withOpacity(0.6), width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      backgroundColor: sectionColor.withOpacity(0.08),
+                    ),
+                    icon: Icon(Icons.add_circle, color: sectionColor, size: 20),
+                    label: Text(
+                      isExpense ? '+ Cadastrar Categoria de Despesa' : '+ Cadastrar Categoria de Receita',
+                      style: TextStyle(
+                        color: sectionColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    onPressed: () => _openCategoryForm(null, targetType),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -365,13 +457,30 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                     ),
                     const SizedBox(width: 14),
                     Expanded(
-                      child: Text(
-                        cat.name,
-                        style: TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cat.name,
+                            style: TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            cat.isBoth
+                                ? 'RECEITA & DESPESA'
+                                : (isExpense ? 'DESPESA' : 'RECEITA'),
+                            style: TextStyle(
+                              color: sectionColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     IconButton(

@@ -1,3 +1,4 @@
+import '../../../core/controllers/data_refresh_controller.dart';
 import '../../../core/database/local_database_helper.dart';
 import '../models/category_model.dart';
 
@@ -139,6 +140,7 @@ class CategoryService {
       'user_id': 'local_user_default',
     });
 
+    DataRefreshController.instance.notify();
     return true;
   }
 
@@ -161,12 +163,14 @@ class CategoryService {
       whereArgs: [id],
     );
 
+    DataRefreshController.instance.notify();
     return true;
   }
 
   Future<bool> deleteCategory(String id) async {
     final db = await _dbHelper.database;
     await db.delete('categories', where: 'id = ?', whereArgs: [id]);
+    DataRefreshController.instance.notify();
     return true;
   }
 }

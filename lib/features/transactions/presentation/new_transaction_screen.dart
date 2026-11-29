@@ -346,15 +346,19 @@ class _NewTransactionScreenState extends State<NewTransactionScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Categoria com atalho para cadastrar nova
+                  // Categoria filtrada por Receita / Despesa com atalho para cadastrar nova
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
-                          value: _selectedCategoryId,
+                          value: filteredCategories.any((cat) => cat['id']?.toString() == _selectedCategoryId)
+                              ? _selectedCategoryId
+                              : (filteredCategories.isNotEmpty ? filteredCategories.first['id']?.toString() : null),
                           dropdownColor: AppTheme.surface,
-                          decoration: const InputDecoration(labelText: 'Categoria'),
+                          decoration: InputDecoration(
+                            labelText: isIncome ? 'Categoria de Receita' : 'Categoria de Despesa',
+                          ),
                           items: filteredCategories.map((cat) {
                             return DropdownMenuItem<String>(
                               value: cat['id']?.toString(),

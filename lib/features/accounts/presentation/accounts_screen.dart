@@ -28,6 +28,7 @@ class _AccountsScreenState extends State<AccountsScreen>
   bool _isLoading = true;
   String? _error;
   Key _categoriesKey = UniqueKey();
+  String _activeCategoryType = 'expense';
 
   @override
   void initState() {
@@ -91,7 +92,10 @@ class _AccountsScreenState extends State<AccountsScreen>
   Future<void> _openCategoryForm([CategoryModel? category]) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => CategoryFormDialog(category: category),
+      builder: (ctx) => CategoryFormDialog(
+        category: category,
+        initialType: _activeCategoryType,
+      ),
     );
 
     if (result == true) {
@@ -164,7 +168,11 @@ class _AccountsScreenState extends State<AccountsScreen>
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              _tabController.index == 0 ? 'Contas & Cartões' : 'Categorias',
+              _tabController.index == 0
+                  ? 'Contas & Cartões'
+                  : (_activeCategoryType == 'income'
+                      ? 'Categorias de Receitas'
+                      : 'Categorias de Despesas'),
             ),
             actions: [
               const EyeVisibilityButton(),
@@ -219,7 +227,11 @@ class _AccountsScreenState extends State<AccountsScreen>
               size: 20,
             ),
             label: Text(
-              _tabController.index == 0 ? 'Nova Conta' : 'Nova Categoria',
+              _tabController.index == 0
+                  ? 'Nova Conta'
+                  : (_activeCategoryType == 'income'
+                      ? 'Nova Cat. Receita'
+                      : 'Nova Cat. Despesa'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             onPressed: () {
@@ -234,7 +246,15 @@ class _AccountsScreenState extends State<AccountsScreen>
             controller: _tabController,
             children: [
               _buildAccountsView(totalBalance),
-              CategoriesScreen(key: _categoriesKey, isEmbedded: true),
+              CategoriesScreen(
+                key: _categoriesKey,
+                isEmbedded: true,
+                onTabTypeChanged: (type) {
+                  if (_activeCategoryType != type) {
+                    setState(() => _activeCategoryType = type);
+                  }
+                },
+              ),
             ],
           ),
         );

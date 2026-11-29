@@ -27,7 +27,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
     '#10B981', // Emerald
     '#F59E0B', // Amber
     '#F43F5E', // Rose
-    '#8B5CF6', // Purple
+    '#14B8A6', // Teal
     '#EC4899', // Pink
     '#06B6D4', // Cyan
     '#64748B', // Slate
@@ -89,6 +89,17 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.category != null;
+    final isIncome = _type == 'income';
+    final isBoth = _type == 'both';
+    final typeColor = isIncome
+        ? AppTheme.income
+        : (isBoth ? AppTheme.primary : AppTheme.expense);
+    final typeLabel = isIncome
+        ? 'Receita'
+        : (isBoth ? 'Ambos (Receita/Despesa)' : 'Despesa');
+    final dialogTitle = isEditing
+        ? 'Editar Categoria de $typeLabel'
+        : 'Nova Categoria de $typeLabel';
 
     return Dialog(
       backgroundColor: AppTheme.surface,
@@ -101,13 +112,34 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                isEditing ? 'Editar Categoria' : 'Nova Categoria',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: typeColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      isIncome
+                          ? Icons.arrow_downward_rounded
+                          : (isBoth ? Icons.swap_vert_rounded : Icons.arrow_upward_rounded),
+                      color: typeColor,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      dialogTitle,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 

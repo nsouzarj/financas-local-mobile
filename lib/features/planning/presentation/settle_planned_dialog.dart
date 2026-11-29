@@ -82,8 +82,12 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
         final tx = widget.plannedTx;
         _selectedAccountId = tx.accountId ??
             (_accounts.isNotEmpty ? _accounts.first['id']?.toString() : null);
-        _selectedCategoryId = tx.categoryId ??
-            (_categories.isNotEmpty ? _categories.first['id']?.toString() : null);
+        final validCats = _filteredCategories;
+        if (tx.categoryId != null && validCats.any((c) => c['id']?.toString() == tx.categoryId)) {
+          _selectedCategoryId = tx.categoryId;
+        } else {
+          _selectedCategoryId = validCats.isNotEmpty ? validCats.first['id']?.toString() : null;
+        }
 
         _isLoadingInitial = false;
       });
@@ -94,6 +98,16 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
         _errorMessage = 'Não foi possível carregar contas e categorias.';
       });
     }
+  }
+
+  List<Map<String, dynamic>> get _filteredCategories {
+    final isInc = widget.plannedTx.isIncome;
+    return _categories.where((c) {
+      final cType = c['type']?.toString().toLowerCase().trim();
+      if (cType == null || cType.isEmpty || cType == 'both') return true;
+      if (isInc) return cType == 'income' || cType == 'receita';
+      return cType == 'expense' || cType == 'despesa';
+    }).toList();
   }
 
   double get _currentAmount =>
@@ -593,9 +607,9 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Campo: Categoria
+                      // Campo: Categoria filtrada por Receita / Despesa
                       Text(
-                        'Categoria',
+                        isIncome ? 'Categoria de Receita' : 'Categoria de Despesa',
                         style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 13,
@@ -604,7 +618,9 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        value: _selectedCategoryId,
+                        value: _filteredCategories.any((c) => c['id']?.toString() == _selectedCategoryId)
+                            ? _selectedCategoryId
+                            : (_filteredCategories.isNotEmpty ? _filteredCategories.first['id']?.toString() : null),
                         dropdownColor: AppTheme.surface,
                         style: TextStyle(color: AppTheme.textPrimary, fontSize: 14),
                         decoration: InputDecoration(
@@ -620,7 +636,7 @@ class _SettlePlannedDialogState extends State<SettlePlannedDialog> {
                             borderSide: BorderSide(color: AppTheme.border),
                           ),
                         ),
-                        items: _categories.map((cat) {
+                        items: _filteredCategories.map((cat) {
                           return DropdownMenuItem<String>(
                             value: cat['id']?.toString(),
                             child: Text(cat['name']?.toString() ?? 'Categoria', overflow: TextOverflow.ellipsis),

@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+import '../controllers/data_refresh_controller.dart';
 import 'local_database_helper.dart';
 
 class BackupItem {
@@ -38,6 +40,7 @@ class BackupService {
   BackupService._internal();
 
   static const String _dbFileName = 'financas_local.db';
+  static const MethodChannel _nativeChannel = MethodChannel('com.financas.local/notifications');
 
   /// Obtém o diretório seguro de backups
   Future<Directory> getBackupsDirectory() async {
@@ -147,11 +150,15 @@ class BackupService {
     return list;
   }
 
-  /// Restaura o banco de dados a partir de um backup .db selecionado
+  /// Restaura o banco de dados a partir de um backup (.db ou .json) selecionado
   Future<bool> restoreDatabaseFromBackup(String backupFilePath) async {
     try {
       final backupFile = File(backupFilePath);
       if (!await backupFile.exists()) return false;
+
+      if (backupFilePath.toLowerCase().endsWith('.json')) {
+        return await restoreDatabaseFromJson(backupFile);
+      }
 
       // 1. Fecha conexões ativas com o banco
       await LocalDatabaseHelper.instance.close();
@@ -163,12 +170,84 @@ class BackupService {
       // 3. Sobrescreve o arquivo SQLite
       await backupFile.copy(targetFile.path);
 
-      // 4. Reabre o banco para garantir a integridade
+      // 4. Reabre o banco para garantir a integridade e notifica todas as telas
       await LocalDatabaseHelper.instance.database;
+      DataRefreshController.instance.notify();
       debugPrint('Banco restaurado com sucesso a partir de $backupFilePath');
       return true;
     } catch (e) {
       debugPrint('Erro ao restaurar backup: $e');
+      return false;
+    }
+  }
+
+  /// Restaura os dados locais a partir de um arquivo de backup .json
+  Future<bool> restoreDatabaseFromJson(File jsonFile) async {
+    try {
+      final content = await jsonFile.readAsString();
+      final decoded = jsonDecode(content);
+      if (decoded is! Map<String, dynamic>) return false;
+
+      final db = await LocalDatabaseHelper.instance.database;
+
+      await db.transaction((txn) async {
+        if (decoded['accounts'] is List) {
+          await txn.delete('accounts');
+          for (final item in (decoded['accounts'] as List)) {
+            if (item is Map<String, dynamic>) {
+              await txn.insert(
+                'accounts',
+                Map<String, dynamic>.from(item),
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
+
+        if (decoded['categories'] is List) {
+          await txn.delete('categories');
+          for (final item in (decoded['categories'] as List)) {
+            if (item is Map<String, dynamic>) {
+              await txn.insert(
+                'categories',
+                Map<String, dynamic>.from(item),
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
+
+        if (decoded['transactions'] is List) {
+          await txn.delete('transactions');
+          for (final item in (decoded['transactions'] as List)) {
+            if (item is Map<String, dynamic>) {
+              await txn.insert(
+                'transactions',
+                Map<String, dynamic>.from(item),
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
+
+        if (decoded['financial_forecasts'] is List) {
+          await txn.delete('financial_forecasts');
+          for (final item in (decoded['financial_forecasts'] as List)) {
+            if (item is Map<String, dynamic>) {
+              await txn.insert(
+                'financial_forecasts',
+                Map<String, dynamic>.from(item),
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
+      });
+
+      DataRefreshController.instance.notify();
+      return true;
+    } catch (e) {
+      debugPrint('Erro ao restaurar backup JSON: $e');
       return false;
     }
   }
@@ -196,11 +275,24 @@ class BackupService {
 
     final jsonStr = const JsonEncoder.withIndent('  ').convert(exportMap);
 
-    // Salva arquivo .json no diretório de backups
+    // Salva arquivo .json no diretório interno de backups e também na pasta pública Downloads do celular
     final backupDir = await getBackupsDirectory();
     final timeStr = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final jsonFile = File(p.join(backupDir.path, 'backup_completo_$timeStr.json'));
+    final fileName = 'financas_local_backup_$timeStr.json';
+    final jsonFile = File(p.join(backupDir.path, fileName));
     await jsonFile.writeAsString(jsonStr);
+
+    try {
+      final downloadsPath = await _nativeChannel.invokeMethod<String>('saveToDownloads', {
+        'fileName': fileName,
+        'content': jsonStr,
+      });
+      if (downloadsPath != null && downloadsPath.isNotEmpty) {
+        return downloadsPath;
+      }
+    } catch (e) {
+      debugPrint('Aviso ao salvar cópia JSON em Downloads: $e');
+    }
 
     return jsonFile.path;
   }

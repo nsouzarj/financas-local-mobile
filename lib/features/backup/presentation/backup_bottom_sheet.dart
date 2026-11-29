@@ -92,21 +92,26 @@ class _BackupBottomSheetState extends State<BackupBottomSheet> {
   }
 
   Future<void> _confirmRestore(BackupItem item) async {
-    if (item.type == 'json') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Restauração direta disponível para backups de banco (.db).')),
-      );
-      return;
-    }
-
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surface,
-        title: Text('Restaurar Backup?', style: TextStyle(color: AppTheme.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.settings_backup_restore_rounded, color: AppTheme.warning, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Recuperar Backup?',
+                style: TextStyle(color: AppTheme.textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
         content: Text(
-          'Deseja restaurar o banco a partir de:\n"${item.fileName}"?\n\nO estado do banco voltará para o momento em que este backup foi gerado (${item.formattedDate}).',
-          style: TextStyle(color: AppTheme.textSecondary),
+          'Tem certeza que deseja recuperar os dados a partir de:\n"${item.fileName}"?\n\nOs dados voltarão para o estado deste backup (${item.formattedDate}).',
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -114,9 +119,12 @@ class _BackupBottomSheetState extends State<BackupBottomSheet> {
             child: Text('Cancelar', style: TextStyle(color: AppTheme.textMuted)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.warning),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.warning,
+              foregroundColor: Colors.black,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restaurar Agora', style: TextStyle(color: Colors.black)),
+            child: const Text('Confirmar Recuperação', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -131,13 +139,16 @@ class _BackupBottomSheetState extends State<BackupBottomSheet> {
           Navigator.pop(context); // Fecha bottom sheet
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('🎉 Banco restaurado com sucesso a partir de ${item.fileName}!'),
+              content: Text('✅ Dados recuperados com sucesso a partir de ${item.fileName}!'),
               backgroundColor: AppTheme.income,
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Falha ao restaurar banco de dados.'), backgroundColor: Colors.red),
+            SnackBar(
+              content: const Text('Falha ao recuperar backup.'),
+              backgroundColor: AppTheme.expense,
+            ),
           );
         }
       }
@@ -532,13 +543,12 @@ class _BackupBottomSheetState extends State<BackupBottomSheet> {
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  if (!isJson)
-                                    IconButton(
-                                      icon: Icon(Icons.settings_backup_restore_rounded, color: AppTheme.warning, size: 20),
-                                      tooltip: 'Restaurar este backup',
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: () => _confirmRestore(item),
-                                    ),
+                                  IconButton(
+                                    icon: Icon(Icons.settings_backup_restore_rounded, color: AppTheme.warning, size: 21),
+                                    tooltip: 'Recuperar este backup',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () => _confirmRestore(item),
+                                  ),
                                   IconButton(
                                     icon: Icon(Icons.delete_outline_rounded, color: AppTheme.expense, size: 20),
                                     tooltip: 'Excluir este backup',

@@ -144,8 +144,43 @@ class MainActivity: FlutterFragmentActivity() {
                         }
                     }
                 }
+                "saveToDownloads" -> {
+                    val fileName = call.argument<String>("fileName") ?: "backup_financas.json"
+                    val content = call.argument<String>("content") ?: "{}"
+                    try {
+                        val savedLocation = saveJsonToPublicDownloads(fileName, content)
+                        result.success(savedLocation)
+                    } catch (e: Exception) {
+                        result.error("SAVE_ERROR", e.message, null)
+                    }
+                }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun saveJsonToPublicDownloads(fileName: String, content: String): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = applicationContext.contentResolver
+            val contentValues = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw Exception("Não foi possível criar arquivo na pasta Downloads")
+            resolver.openOutputStream(uri)?.use { out ->
+                out.write(content.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            return "Downloads/$fileName"
+        } else {
+            @Suppress("DEPRECATION")
+            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            if (!downloadsDir.exists()) downloadsDir.mkdirs()
+            val outFile = java.io.File(downloadsDir, fileName)
+            outFile.writeText(content, Charsets.UTF_8)
+            return "Downloads/$fileName"
         }
     }
 

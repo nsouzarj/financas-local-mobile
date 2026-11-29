@@ -74,11 +74,16 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
           final tx = widget.plannedTx!;
           _descriptionController.text = tx.description;
           _amountController.text = tx.amount.toStringAsFixed(2).replaceAll('.', ',');
-          _type = tx.type;
+          _type = tx.type.toLowerCase() == 'income' ? 'income' : 'expense';
           _dueDate = tx.dueDate ?? tx.date;
           _reminderDays = tx.reminderDays ?? 7;
           _selectedAccountId = tx.accountId ?? (_accounts.isNotEmpty ? _accounts.first['id']?.toString() : null);
-          _selectedCategoryId = tx.categoryId ?? (_categories.isNotEmpty ? _categories.first['id']?.toString() : null);
+          final valid = _filteredCategories;
+          if (tx.categoryId != null && valid.any((c) => c['id']?.toString() == tx.categoryId)) {
+            _selectedCategoryId = tx.categoryId;
+          } else {
+            _selectedCategoryId = valid.isNotEmpty ? valid.first['id']?.toString() : null;
+          }
         } else {
           if (_accounts.isNotEmpty) _selectedAccountId = _accounts.first['id']?.toString();
           _filterCategory();
@@ -95,11 +100,18 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
     }
   }
 
-  void _filterCategory() {
-    final valid = _categories.where((c) {
-      final cType = c['type']?.toString().toLowerCase();
-      return cType == _type || cType == 'both' || cType == null;
+  List<Map<String, dynamic>> get _filteredCategories {
+    final target = _type.toLowerCase();
+    return _categories.where((c) {
+      final cType = c['type']?.toString().toLowerCase().trim();
+      if (cType == null || cType.isEmpty || cType == 'both') return true;
+      if (target == 'income') return cType == 'income' || cType == 'receita';
+      return cType == 'expense' || cType == 'despesa';
     }).toList();
+  }
+
+  void _filterCategory() {
+    final valid = _filteredCategories;
 
     if (valid.isNotEmpty) {
       _selectedCategoryId = valid.first['id']?.toString();
@@ -132,9 +144,10 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
 
     if (result == true) {
       await _loadOptions();
-      if (_categories.isNotEmpty) {
+      final valid = _filteredCategories;
+      if (valid.isNotEmpty) {
         setState(() {
-          _selectedCategoryId = _categories.last['id']?.toString();
+          _selectedCategoryId = valid.last['id']?.toString();
         });
       }
     }
@@ -199,6 +212,10 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
   Widget build(BuildContext context) {
     final isEditing = widget.plannedTx != null;
     final activeColor = _type == 'income' ? AppTheme.income : AppTheme.expense;
+    final filteredCategories = _filteredCategories;
+    final safeCategoryId = filteredCategories.any((c) => c['id']?.toString() == _selectedCategoryId)
+        ? _selectedCategoryId
+        : (filteredCategories.isNotEmpty ? filteredCategories.first['id']?.toString() : null);
 
     return Dialog(
       backgroundColor: AppTheme.surface,
@@ -412,16 +429,20 @@ class _PlanningFormDialogState extends State<PlanningFormDialog> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Categoria com atalho para cadastrar nova
+                      // Categoria filtrada por Receita / Despesa com atalho para cadastrar nova
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedCategoryId,
+                              value: safeCategoryId,
                               dropdownColor: AppTheme.surface,
-                              decoration: const InputDecoration(labelText: 'Categoria'),
-                              items: _categories.map((c) {
+                              decoration: InputDecoration(
+                                labelText: _type == 'income'
+                                    ? 'Categoria de Receita'
+                                    : 'Categoria de Despesa',
+                              ),
+                              items: filteredCategories.map((c) {
                                 return DropdownMenuItem<String>(
                                   value: c['id']?.toString(),
                                   child: Text(c['name'] ?? 'Categoria'),
